@@ -1,126 +1,76 @@
-# openclaw-voxcpm2-plugin
+# openclaw-kokoro-rvc-plugin
 
-Local OpenClaw speech plugin that adds prompt-based TTS via a VoxCPM2 server.
+OpenClaw speech provider plugin for a local `kokoro-rvc` server.
 
-It is designed for the same basic external-plugin workflow as the Slimelab A1111 plugin, but registers a speech provider instead of an image provider.
+It is a small fork of the VoxCPM2 provider shape: OpenClaw sends text to an HTTP `/tts` endpoint, receives base64 WAV audio, and plays it through the normal speech path.
 
-## What it does
+## Backend
 
-- registers a `voxcpm2` speech provider
-- sends TTS requests to a VoxCPM2 HTTP server, default `http://127.0.0.1:7861/tts`
-- supports prompt-based voice design by prepending a voice prompt like `(A deep male voice, slow and friendly)` to the spoken text
-- supports config defaults for voice prompt, CFG value, inference timesteps, and output format
-- supports OpenClaw telephony synthesis via `synthesizeTelephony()` for voice-call style integrations
+Run the backend from:
+
+<https://github.com/slimelab-ai/kokoro-rvc>
+
+Default backend URL:
+
+```text
+http://127.0.0.1:7862
+```
 
 ## Install
 
-### Install / update (one-liner)
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/slimelab-ai/openclaw-kokoro-rvc-plugin/main/install.sh)
+```
+
+Local dev install:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/slimelab-ai/openclaw-voxcpm2-plugin/main/install.sh)
+openclaw plugins install -l /path/to/openclaw-kokoro-rvc-plugin
 ```
 
-That is the main supported install path. It:
-- clones the repo fresh
-- installs or updates the plugin
-- preserves existing `voxcpm2` config
-- runs interactive configuration in update mode
-- restarts the gateway
+## Configure
 
-### Local dev install
+Interactive:
 
 ```bash
-openclaw plugins install -l /path/to/openclaw-voxcpm2-plugin
+~/.openclaw/extensions/kokoro-rvc/configure.sh
 ```
 
-## Config
-
-### Interactive configuration (recommended)
-
-After installation, run the interactive configuration script:
+Manual:
 
 ```bash
-~/.openclaw/extensions/voxcpm2/configure.sh
+openclaw config set plugins.entries.kokoro-rvc.enabled true
+openclaw config set plugins.entries.kokoro-rvc.config.baseUrl http://127.0.0.1:7862
+openclaw config set plugins.entries.kokoro-rvc.config.defaultVoice am_eric
 ```
 
-This will prompt you for:
-- VoxCPM2 server URL (default: `http://127.0.0.1:7861`)
-- Default voice prompt
-- Default CFG value
-- Default inference timesteps
-- Default output format
+Optional config keys:
 
-Telephony uses the same backend and currently reuses the configured voice prompt / synthesis defaults unless you set telephony-specific config keys manually.
+- `baseUrl`
+- `apiKey`
+- `username`
+- `password`
+- `defaultVoice`
+- `defaultSpeed`
+- `defaultPitch`
+- `defaultIndexRate`
+- `defaultProtect`
+- `defaultF0Method`
+- `requestTimeoutMs`
 
-For updates, pass `--update` to preserve existing values as defaults:
+## API Contract
 
-```bash
-~/.openclaw/extensions/voxcpm2/configure.sh --update
-```
-
-### Manual config
-
-Example config:
-
-```json5
-{
-  plugins: {
-    entries: {
-      voxcpm2: {
-        enabled: true,
-        config: {
-          baseUrl: "http://127.0.0.1:7861",
-          defaultVoicePrompt: "A deep male voice, slow and friendly",
-          defaultCfgValue: 2.0,
-          defaultInferenceTimesteps: 10,
-          defaultFormat: "wav"
-        }
-      }
-    }
-  }
-}
-```
-
-Set config from CLI:
-
-```bash
-openclaw config set plugins.entries.voxcpm2.enabled true
-openclaw config set plugins.entries.voxcpm2.config.baseUrl http://127.0.0.1:7861
-openclaw config set plugins.entries.voxcpm2.config.defaultVoicePrompt "A deep male voice, slow and friendly"
-```
-
-Depending on current OpenClaw speech-selection behavior, you may also need to point your default speech provider or TTS path at `voxcpm2` in main config.
-
-### Telephony notes
-
-This plugin now implements OpenClaw's telephony speech hook. For telephony requests it returns:
-- `outputFormat: "wav"`
-- `sampleRate` from the VoxCPM2 server response
-
-If your voice-call stack later requires a stricter telephony encoding such as PCM or μ-law, that should be added as a backend/server capability rather than tunneled through the normal chat TTS path.
-
-## API expectations
-
-This plugin currently expects a VoxCPM2-compatible HTTP endpoint at:
+The backend must provide:
 
 - `POST /tts`
-- request body includes `text`
-- optional fields include `cfg_value` and `inference_timesteps`
-- response body is JSON with base64 audio in `audio`, plus metadata like `sample_rate` and `duration`
+- JSON body with `text`
+- optional `voice`, `speed`, `pitch`, `index_rate`, `protect`, `f0_method`
+- JSON response with base64 `audio`, `sample_rate`, and `duration`
 
-If the server contract differs, adjust `speech-provider.js` accordingly.
+Example:
 
-## Voice prompt behavior
-
-If a voice prompt is provided, the plugin transforms input like:
-
-- voice prompt: `A deep male voice, slow and friendly`
-- text: `Is mayonnaise an instrument?`
-
-into:
-
-```text
-(A deep male voice, slow and friendly)Is mayonnaise an instrument?
+```bash
+curl -s http://127.0.0.1:7862/tts \
+  -H 'content-type: application/json' \
+  -d '{"text":"hello from openclaw","voice":"am_eric"}'
 ```
-
-That matches the prompt style used in local VoxCPM2 experiments.

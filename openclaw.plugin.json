@@ -1,15 +1,15 @@
 {
-  "id": "voxcpm2",
-  "name": "VoxCPM2",
-  "description": "Speech provider for VoxCPM2 prompt-based text to speech",
-  "providers": ["voxcpm2"],
+  "id": "kokoro-rvc",
+  "name": "Kokoro-RVC",
+  "description": "Speech provider for a local Kokoro TTS + RVC voice conversion server",
+  "providers": ["kokoro-rvc"],
   "contracts": {
-    "speechProviders": ["voxcpm2"]
+    "speechProviders": ["kokoro-rvc"]
   },
   "uiHints": {
     "baseUrl": {
       "label": "Base URL",
-      "placeholder": "http://127.0.0.1:7861"
+      "placeholder": "http://127.0.0.1:7862"
     },
     "apiKey": {
       "label": "API key",
@@ -22,18 +22,21 @@
       "label": "Password",
       "sensitive": true
     },
-    "defaultVoicePrompt": {
-      "label": "Default voice prompt",
-      "placeholder": "A deep male voice, slow and friendly"
+    "defaultVoice": {
+      "label": "Default Kokoro voice",
+      "placeholder": "am_eric"
     },
-    "defaultCfgValue": {
-      "label": "Default CFG value"
+    "defaultSpeed": {
+      "label": "Default Kokoro speed"
     },
-    "defaultInferenceTimesteps": {
-      "label": "Default inference timesteps"
+    "defaultIndexRate": {
+      "label": "Default RVC index rate"
     },
-    "defaultFormat": {
-      "label": "Default output format"
+    "defaultProtect": {
+      "label": "Default RVC protect value"
+    },
+    "defaultPitch": {
+      "label": "Default RVC pitch shift"
     }
   },
   "configSchema": {
@@ -44,10 +47,11 @@
       "apiKey": { "type": "string" },
       "username": { "type": "string" },
       "password": { "type": "string" },
-      "defaultVoicePrompt": { "type": "string" },
-      "defaultCfgValue": { "type": "number" },
-      "defaultInferenceTimesteps": { "type": "number" },
-      "defaultFormat": { "type": "string", "enum": ["wav", "mp3", "flac"] },
+      "defaultVoice": { "type": "string" },
+      "defaultSpeed": { "type": "number" },
+      "defaultIndexRate": { "type": "number" },
+      "defaultProtect": { "type": "number" },
+      "defaultPitch": { "type": "number" },
       "requestTimeoutMs": { "type": "number" }
     }
   }

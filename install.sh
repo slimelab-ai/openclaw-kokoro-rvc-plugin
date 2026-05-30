@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_URL="https://github.com/slimelab-ai/openclaw-voxcpm2-plugin"
+PLUGIN_ID="kokoro-rvc"
+REPO_URL="https://github.com/slimelab-ai/openclaw-kokoro-rvc-plugin"
 TMPDIR="$(mktemp -d)"
 
 cleanup() {
@@ -10,7 +11,7 @@ cleanup() {
 trap cleanup EXIT
 
 echo "Cloning $REPO_URL ..."
-git clone "$REPO_URL" "$TMPDIR/openclaw-voxcpm2-plugin"
+git clone "$REPO_URL" "$TMPDIR/openclaw-kokoro-rvc-plugin"
 
 EXISTING_PLUGIN_ENTRY_JSON="$(python3 - <<'PY'
 import json
@@ -21,15 +22,15 @@ try:
 except Exception:
     print('{}')
     raise SystemExit(0)
-entry = (((cfg.get('plugins') or {}).get('entries') or {}).get('voxcpm2') or {})
+entry = (((cfg.get('plugins') or {}).get('entries') or {}).get('kokoro-rvc') or {})
 print(json.dumps(entry))
 PY
 )"
 
 echo "Installing plugin from fresh clone ..."
-openclaw plugins install --force "$TMPDIR/openclaw-voxcpm2-plugin"
+openclaw plugins install --force "$TMPDIR/openclaw-kokoro-rvc-plugin"
 
-echo "Restoring voxcpm2 plugin config ..."
+echo "Restoring kokoro-rvc plugin config ..."
 python3 - <<'PY' "$EXISTING_PLUGIN_ENTRY_JSON"
 import json, sys
 from pathlib import Path
@@ -41,7 +42,7 @@ except Exception:
     cfg = {}
 plugins = cfg.setdefault('plugins', {})
 entries = plugins.setdefault('entries', {})
-current = entries.get('voxcpm2') or {}
+current = entries.get('kokoro-rvc') or {}
 merged = dict(current)
 merged.update(entry)
 current_config = current.get('config') or {}
@@ -50,22 +51,21 @@ if current_config or entry_config:
     merged['config'] = dict(current_config)
     merged['config'].update(entry_config)
 merged['enabled'] = entry.get('enabled', True)
-entries['voxcpm2'] = merged
+entries['kokoro-rvc'] = merged
 p.write_text(json.dumps(cfg, indent=2) + '\n')
 PY
 
-echo "Enabling voxcpm2 plugin ..."
-openclaw config set plugins.entries.voxcpm2.enabled true
+echo "Enabling kokoro-rvc plugin ..."
+openclaw config set plugins.entries.kokoro-rvc.enabled true
 
-# Run interactive configuration if configure.sh exists in the installed plugin
-CONFIGURE_SCRIPT="$HOME/.openclaw/extensions/voxcpm2/configure.sh"
+CONFIGURE_SCRIPT="$HOME/.openclaw/extensions/kokoro-rvc/configure.sh"
 if [[ -x "$CONFIGURE_SCRIPT" ]]; then
-    echo ""
-    echo "Running interactive configuration ..."
-    "$CONFIGURE_SCRIPT" --update
+  echo ""
+  echo "Running interactive configuration ..."
+  "$CONFIGURE_SCRIPT" --update
 else
-    echo ""
-    echo "Skipping interactive config (configure.sh not found)"
+  echo ""
+  echo "Skipping interactive config (configure.sh not found)"
 fi
 
 echo ""
